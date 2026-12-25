@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tier List · Programming Languages</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315161a'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='18' font-weight='700' text-anchor='middle' fill='%23fff'%3ET%3C/text%3E%3C/svg%3E" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      --bg: #f7f7f8;
+      --ink: #15161a;
+      --ink-2: #3f4147;
+      --muted: #6b6f78;
+      --line: #e4e5e9;
+      --card: #ffffff;
+      --blue: #2563eb;
+      --blue-ink: #1d4ed8;
+      --radius: 14px;
+      --font: "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      background-image: radial-gradient(#e6e7eb 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+
+    /* ---------- Header ---------- */
+    .site-header {
+      display: flex; align-items: center; justify-content: space-between;
+      max-width: 1240px; margin: 0 auto; padding: 18px 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+    .brand-mark {
+      width: 32px; height: 32px; border-radius: 8px; background: var(--ink); color: #fff;
+      display: grid; place-items: center; font-weight: 700;
+    }
+    .brand-name { font-family: var(--mono); font-size: 13px; letter-spacing: .18em; }
+    .site-nav { display: flex; gap: 24px; }
+    .site-nav a { color: var(--blue); text-decoration: none; font-weight: 500; font-size: 16px; }
+    .site-nav a:hover { text-decoration: underline; }
+
+    /* ---------- Intro ---------- */
+    .page { max-width: 1240px; margin: 0 auto; padding: 24px 24px 48px; }
+    .intro { padding: 16px 0 8px; }
+    .eyebrow { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 13px; letter-spacing: .2em; color: var(--muted); }
+    .eyebrow-line { width: 28px; height: 1px; background: var(--muted); }
+    h1 {
+      font-size: clamp(34px, 5.4vw, 64px); line-height: 1.05; letter-spacing: -.02em;
+      margin: 14px 0 14px; font-weight: 800; color: var(--ink);
+    }
+    .lede { max-width: 640px; font-size: 18px; line-height: 1.55; color: var(--ink-2); margin: 0 0 14px; }
+    .hint { font-family: var(--mono); font-size: 14px; color: var(--blue); margin: 0; letter-spacing: .04em; }
+
+    /* ---------- Layout ---------- */
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 28px; align-items: start; }
+    .layout.panel-open { grid-template-columns: minmax(0, 1fr) 340px; }
+    .main-col { min-width: 0; }
+
+    /* ---------- Tier board ---------- */
+    .board-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    }
+    .status { padding: 32px; text-align: center; color: var(--muted); font-size: 15px; }
+    .status.error { color: #b91c1c; }
+    .tiers { display: flex; flex-direction: column; }
+    .tier { display: grid; grid-template-columns: 96px minmax(0, 1fr); border-top: 1px solid var(--line); min-height: 92px; }
+    .tier:first-child { border-top: 0; }
+    .tier-label {
+      display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 40px;
+      text-shadow: 0 1px 2px rgba(0,0,0,.15);
+    }
+    .tier-zone {
+      display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px;
+      padding: 12px; min-width: 0; transition: background .15s ease;
+    }
+    .tier-zone.is-over { background: #eef4ff; box-shadow: inset 0 0 0 2px var(--blue); }
+    .tier-empty { color: #b3b7bf; font-size: 14px; align-self: center; padding: 0 6px; }
+
+    /* ---------- Bottom bar ---------- */
+    .bottom-bar { margin-top: 20px; background: var(--bg); }
+    .bottom-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+    .section-label { font-family: var(--mono); font-size: 13px; letter-spacing: .2em; color: var(--muted); }
+    .section-sub { font-size: 15px; color: var(--muted); margin-top: 4px; }
+    .bottom-actions { display: flex; gap: 12px; }
+    .btn {
+      appearance: none; border: 1px solid var(--line); border-radius: 10px; padding: 12px 20px;
+      font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: background .15s ease, transform .05s ease, border-color .15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:focus-visible, .icon-btn:focus-visible, .site-nav a:focus-visible, .brand:focus-visible, .chip:focus-visible, #p-source:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+    .btn-secondary { background: #fff; color: var(--ink); }
+    .btn-secondary:hover { background: #f3f4f6; }
+    .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); box-shadow: 0 1px 2px rgba(37,99,235,.25); }
+    .btn-primary:hover { background: var(--blue-ink); }
+    .btn:disabled { opacity: .6; cursor: progress; }
+
+    .tray {
+      background: #fff; border: 1.5px dashed #d6d8de; border-radius: var(--radius);
+      padding: 14px 14px 10px; overflow: hidden; transition: background .15s ease, border-color .15s ease;
+    }
+    .tray.is-over { background: #eef4ff; border-color: var(--blue); }
+    .tray-inner {
+      display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tray-inner:empty::after { content: "All languages are ranked. Reset to start again."; color: var(--muted); font-size: 15px; padding: 14px 6px; }
+    .tray-inner::-webkit-scrollbar { height: 8px; }
+    .tray-inner::-webkit-scrollbar-thumb { background: #d6d8de; border-radius: 8px; }
+
+    /* ---------- Chips ---------- */
+    .chip {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 12px;
+      height: 64px; padding: 8px 22px 8px 8px; border-radius: 999px;
+      background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 3px rgba(0,0,0,.06);
+      font-size: 17px; font-weight: 600; color: var(--ink); white-space: nowrap;
+      touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+      scroll-snap-align: start; transition: box-shadow .15s ease, transform .15s ease;
+    }
+    .chip:hover { box-shadow: 0 4px 10px rgba(0,0,0,.1); }
+    .chip.is-placed { cursor: pointer; }
+    .chip.is-source { opacity: .35; }
+    .chip.is-active { box-shadow: 0 0 0 2px var(--blue); }
+    .chip-badge {
+      width: 48px; height: 48px; border-radius: 50%; flex: 0 0 auto;
+      display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 800;
+      letter-spacing: -.02em; box-shadow: inset 0 0 0 3px rgba(255,255,255,.25);
+    }
+    .drag-ghost {
+      position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none;
+      box-shadow: 0 14px 30px rgba(0,0,0,.25); transform: translate(-50%, -50%) rotate(-2deg);
+      opacity: .95;
+    }
+
+    /* ---------- Details panel ---------- */
+    .panel {
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 20px; position: sticky; top: 16px; display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,.06);
+    }
+    .layout.panel-open .panel { display: block; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .panel-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .panel-title h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .panel-badge { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; flex: 0 0 auto; }
+    .icon-btn {
+      appearance: none; background: #f3f4f6; border: 0; width: 36px; height: 36px; border-radius: 10px;
+      font-size: 22px; line-height: 1; cursor: pointer; color: var(--ink-2); flex: 0 0 auto;
+    }
+    .icon-btn:hover { background: #e5e7eb; }
+    .panel-grid { margin: 0; display: grid; gap: 14px; }
+    .panel-grid dt { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .panel-grid dd { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink); }
+    .panel-grid a { color: var(--blue); word-break: break-word; }
+    .trend-up { color: #15803d; font-weight: 700; }
+    .trend-down { color: #b91c1c; font-weight: 700; }
+    .trend-flat { color: var(--muted); font-weight: 700; }
+    .panel-disclaimer { margin: 16px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+    .backdrop { display: none; }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1100;
+      background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,.25); max-width: calc(100vw - 32px);
+    }
+
+    /* ---------- Tablet ---------- */
+    @media (max-width: 1024px) {
+      .layout.panel-open { grid-template-columns: minmax(0, 1fr) 300px; }
+      .tier { grid-template-columns: 80px minmax(0, 1fr); }
+      .tier-label { font-size: 34px; }
+      .chip { height: 56px; font-size: 16px; padding-right: 18px; }
+      .chip-badge { width: 42px; height: 42px; }
+      .tray-inner { flex-wrap: wrap; overflow-x: visible; }
+    }
+
+    /* ---------- Mobile ---------- */
+    @media (max-width: 767px) {
+      .site-header { padding: 14px 16px; }
+      .site-nav { gap: 16px; }
+      .site-nav a { font-size: 15px; }
+      .page { padding: 16px 14px 40px; }
+      .lede { font-size: 16px; }
+      .hint { font-size: 13px; }
+
+      .layout, .layout.panel-open { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 20px; }
+
+      .tier { grid-template-columns: 60px minmax(0, 1fr); min-height: 80px; }
+      .tier-label { font-size: 26px; }
+      .tier-zone { gap: 8px; padding: 8px; }
+      .chip { height: 46px; gap: 8px; padding: 5px 12px 5px 5px; font-size: 14px; }
+      .chip-badge { width: 34px; height: 34px; font-size: 11px; }
+
+      .bottom-head { flex-direction: column; align-items: stretch; }
+      .bottom-actions { width: 100%; }
+      .bottom-actions .btn { flex: 1; padding: 12px 10px; font-size: 15px; }
+      .tray { padding: 10px 10px 6px; }
+      .tray-inner { flex-wrap: nowrap; overflow-x: auto; }
+
+      /* Details become a bottom sheet */
+      .panel {
+        display: block; position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 900;
+        max-height: 72vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 18px 18px 26px;
+        transform: translateY(105%); visibility: hidden;
+        transition: transform .25s ease, visibility .25s; box-shadow: 0 -10px 30px rgba(0,0,0,.2);
+      }
+      .layout.panel-open .panel { transform: translateY(0); visibility: visible; }
+      .backdrop { display: block; position: fixed; inset: 0; background: rgba(15,17,21,.35); z-index: 800; }
+      .backdrop[hidden] { display: none; }
+      .panel-title h2 { font-size: 19px; }
+      .toast { bottom: 16px; font-size: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Tier List home">
+      <span class="brand-mark">T</span>
+      <span class="brand-name">TIER LIST</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#tray">Languages</a>
+      <a href="#board">Tiers</a>
+    </nav>
+  </header>
+
+  <main id="top" class="page">
+    <section class="intro">
+      <div class="eyebrow"><span class="eyebrow-line"></span><span id="eyebrow">TOOL</span></div>
+      <h1 id="title">Rank the programming languages</h1>
+      <p id="description" class="lede"></p>
+      <p id="hint" class="hint"></p>
+    </section>
+
+    <div class="layout" id="layout">
+      <div class="main-col">
+        <section class="board-card" id="board" aria-label="Tier board">
+          <div id="loading" class="status">Loading languages from the spreadsheet…</div>
+          <div id="tiers" class="tiers" hidden></div>
+        </section>
+
+        <section class="bottom-bar" aria-label="Unranked languages">
+          <div class="bottom-head">
+            <div class="bottom-text">
+              <div class="section-label">UNRANKED</div>
+              <div class="section-sub"><span id="unranked-count">0</span> left · Drag into a tier above ↑</div>
+            </div>
+            <div class="bottom-actions">
+              <button type="button" class="btn btn-secondary" id="reset-btn">Reset</button>
+              <button type="button" class="btn btn-primary" id="download-btn">Download PNG</button>
+            </div>
+          </div>
+          <div class="tray" id="tray" data-drop="unranked">
+            <div class="tray-inner" id="unranked"></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="panel" id="panel" aria-live="polite" aria-hidden="true">
+        <div class="panel-head">
+          <div class="panel-title">
+            <span class="panel-badge" id="panel-badge"></span>
+            <h2 id="panel-name"></h2>
+          </div>
+          <button type="button" class="icon-btn" id="panel-close" aria-label="Close details">×</button>
+        </div>
+        <dl class="panel-grid">
+          <div><dt>Average salary (US)</dt><dd id="p-salary"></dd></div>
+          <div><dt>Difficulty</dt><dd id="p-difficulty"></dd></div>
+          <div><dt>Primary use case</dt><dd id="p-usecase"></dd></div>
+          <div><dt>Job market</dt><dd id="p-market"></dd></div>
+          <div><dt>Trend direction</dt><dd id="p-trend"></dd></div>
+          <div><dt>Interesting fact</dt><dd id="p-fact"></dd></div>
+          <div><dt>Source</dt><dd><a id="p-source" target="_blank" rel="noopener noreferrer"></a></dd></div>
+        </dl>
+        <p class="panel-disclaimer" id="p-disclaimer"></p>
+      </aside>
+    </div>
+  </main>
+
+  <div class="backdrop" id="backdrop" hidden></div>
+  <div class="drag-ghost" id="ghost" aria-hidden="true" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* ===================== CONFIG (edit here) ===================== */
+    const CONFIG = {
+      // CSV export link of your Google Sheet (the sheet must be shared as "Anyone with the link can view").
+      // Format: https://docs.google.com/spreadsheets/d/<ID>/export?format=csv
+      sheetCsvUrl: 'https://docs.google.com/spreadsheets/d/1XHgEeIZbeEUf-UlKVVirh93_5LH-YFvF/export?format=csv',
+      meta: {
+        title: 'Rank the programming languages',
+        eyebrow: 'TOOL · TIER LIST',
+        description: "Drag each language into a tier. Click a ranked language to see its average salary, difficulty, job market, trend and source. Download a PNG of your ranking when you're done.",
+        hint: 'Click a ranked language to see its details',
+        disclaimer: 'Sample figures for demonstration only. Verify every number against its source before publishing.',
+      },
+      tiers: [
+        { id: 'S', label: 'S', color: '#ef4444' },
+        { id: 'A', label: 'A', color: '#f97316' },
+        { id: 'B', label: 'B', color: '#eab308' },
+        { id: 'C', label: 'C', color: '#22c55e' },
+        { id: 'D', label: 'D', color: '#3b82f6' },
+      ],
+    };
+    /* ============================================================== */
+
+    // The board lives in sessionStorage: it survives a reload in the same tab,
+    // but a new browser session (new tab or window) starts empty.
+    const STORAGE_KEY = 'tierlist:session:v1';
+    const DRAG_THRESHOLD = 6;
+    const FONT_STACK = "Inter, 'Segoe UI', system-ui, Arial, sans-serif";
+    const TREND = {
+      up: { text: '↑ Rising', cls: 'trend-up' },
+      flat: { text: '→ Stable', cls: 'trend-flat' },
+      down: { text: '↓ Declining', cls: 'trend-down' },
+    };
+
+    const $ = (sel) => document.querySelector(sel);
+    const els = {
+      loading: $('#loading'), tiers: $('#tiers'), unranked: $('#unranked'), unrankedCount: $('#unranked-count'),
+      layout: $('#layout'), panel: $('#panel'), panelClose: $('#panel-close'), backdrop: $('#backdrop'),
+      ghost: $('#ghost'), toast: $('#toast'), reset: $('#reset-btn'), download: $('#download-btn'),
+      eyebrow: $('#eyebrow'), title: $('#title'), description: $('#description'), hint: $('#hint'),
+      pBadge: $('#panel-badge'), pName: $('#panel-name'), pSalary: $('#p-salary'), pDifficulty: $('#p-difficulty'),
+      pUseCase: $('#p-usecase'), pMarket: $('#p-market'), pTrend: $('#p-trend'), pFact: $('#p-fact'),
+      pSource: $('#p-source'), pDisclaimer: $('#p-disclaimer'),
+    };
+
+    let data = null;          // { meta, tiers, items } built from the sheet
+    let itemById = new Map(); // id -> item
+    let board = {};           // tierId -> [itemId, ...]
+    let activeId = null;
+    let press = null;
+    let overZone = null;
+    let toastTimer = null;
+
+    // ---------- CSV ----------
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (inQuotes) {
+          if (c === '"') {
+            if (text[i + 1] === '"') { field += '"'; i++; } else { inQuotes = false; }
+          } else {
+            field += c;
+          }
+        } else if (c === '"') {
+          inQuotes = true;
+        } else if (c === ',') {
+          row.push(field);
+          field = '';
+        } else if (c === '\n' || c === '\r') {
+          if (c === '\r' && text[i + 1] === '\n') i++;
+          row.push(field);
+          rows.push(row);
+          row = [];
+          field = '';
+        } else {
+          field += c;
+        }
+      }
+      if (field !== '' || row.length) { row.push(field); rows.push(row); }
+      return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
+    }
+
+    // Turns sheet rows into items. Row order in the sheet = order in Unranked.
+    function itemsFromRows(rows) {
+      const headers = rows[0].map((h) => h.trim());
+      if (!headers.includes('id') || !headers.includes('name')) {
+        throw new Error('The sheet needs "id" and "name" columns in its first row.');
+      }
+      const items = [];
+      const seen = new Set();
+      for (const cells of rows.slice(1)) {
+        const r = {};
+        headers.forEach((h, i) => { r[h] = (cells[i] || '').trim(); });
+        if (!r.id || !r.name || seen.has(r.id)) continue;
+        seen.add(r.id);
+        const url = /^https?:\/\//i.test(r.sourceUrl || '') ? r.sourceUrl : '#';
+        items.push({
+          id: r.id,
+          name: r.name,
+          badge: r.badge || r.name.slice(0, 2),
+          color: /^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#5c6b7a',
+          averageSalary: r.averageSalary || 'TBD',
+          salaryYear: r.salaryYear || '',
+          difficulty: r.difficulty || 'TBD',
+          primaryUseCase: r.primaryUseCase || 'TBD',
+          jobMarket: r.jobMarket || 'TBD',
+          trend: ['up', 'flat', 'down'].includes(r.trend) ? r.trend : 'flat',
+          fact: r.fact || 'TBD',
+          source: { label: r.sourceLabel || 'Source not provided', url },
+        });
+      }
+      return items;
+    }
+
+    // ---------- helpers ----------
+    function el(tag, cls, text) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+
+    function rankedIds() {
+      return new Set(Object.values(board).flat());
+    }
+
+    function loadBoard() {
+      const result = Object.fromEntries(data.tiers.map((t) => [t.id, []]));
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          const seen = new Set();
+          for (const tier of data.tiers) {
+            const list = Array.isArray(saved[tier.id]) ? saved[tier.id] : [];
+            for (const id of list) {
+              if (itemById.has(id) && !seen.has(id)) {
+                seen.add(id);
+                result[tier.id].push(id);
+              }
+            }
+          }
+        }
+      } catch (_) {
+        // Corrupt or blocked storage: start with an empty board.
+      }
+      return result;
+    }
+
+    function saveBoard() {
+      try {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(board));
+      } catch (_) {
+        // Storage unavailable: the board still works in memory.
+      }
+    }
+
+    function moveItem(id, target) {
+      for (const tier of data.tiers) {
+        board[tier.id] = board[tier.id].filter((x) => x !== id);
+      }
+      if (target !== 'unranked' && board[target]) board[target].push(id);
+    }
+
+    function toast(message) {
+      els.toast.textContent = message;
+      els.toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { els.toast.hidden = true; }, 2200);
+    }
+
+    // ---------- rendering ----------
+    function buildChip(item, placedInTier) {
+      const chip = el('div', 'chip');
+      if (placedInTier) chip.classList.add('is-placed');
+      if (item.id === activeId) chip.classList.add('is-active');
+      chip.dataset.id = item.id;
+      chip.tabIndex = 0;
+      chip.setAttribute('role', 'button');
+      chip.setAttribute(
+        'aria-label',
+        placedInTier
+          ? `${item.name}, tier ${placedInTier}. Press Enter to see details.`
+          : `${item.name}, unranked`
+      );
+      const badge = el('span', 'chip-badge', item.badge);
+      badge.style.background = item.color;
+      chip.append(badge, el('span', 'chip-name', item.name));
+      return chip;
+    }
+
+    function buildTierRow(tier) {
+      const row = el('div', 'tier');
+      const label = el('div', 'tier-label', tier.label);
+      label.style.background = tier.color;
+      const zone = el('div', 'tier-zone');
+      zone.dataset.drop = tier.id;
+      const ids = board[tier.id];
+      if (ids.length === 0) {
+        zone.appendChild(el('span', 'tier-empty', 'Drop languages here'));
+      } else {
+        for (const id of ids) zone.appendChild(buildChip(itemById.get(id), tier.id));
+      }
+      row.append(label, zone);
+      return row;
+    }
+
+    function render() {
+      const ranked = rankedIds();
+      els.tiers.replaceChildren(...data.tiers.map(buildTierRow));
+      const unranked = data.items.filter((item) => !ranked.has(item.id));
+      els.unranked.replaceChildren(...unranked.map((item) => buildChip(item, null)));
+      els.unrankedCount.textContent = String(unranked.length);
+      els.reset.disabled = ranked.size === 0;
+    }
+
+    function setActiveChip() {
+      document.querySelectorAll('.chip.is-active').forEach((c) => c.classList.remove('is-active'));
+      if (activeId) {
+        document.querySelectorAll('.chip').forEach((c) => {
+          if (c.dataset.id === activeId) c.classList.add('is-active');
+        });
+      }
+    }
+
+    function applyMeta() {
+      const meta = data.meta;
+      document.title = `${meta.title} · Tier List`;
+      els.eyebrow.textContent = meta.eyebrow;
+      els.title.textContent = meta.title;
+      els.description.textContent = meta.description;
+      els.hint.textContent = meta.hint;
+      els.pDisclaimer.textContent = meta.disclaimer;
+    }
+
+    function showLoadError(message) {
+      els.loading.textContent = message;
+      els.loading.classList.add('error');
+    }
+
+    // ---------- details panel ----------
+    function openPanel(id) {
+      const item = itemById.get(id);
+      if (!item) return;
+      activeId = id;
+      els.pBadge.textContent = item.badge;
+      els.pBadge.style.background = item.color;
+      els.pName.textContent = item.name;
+      els.pSalary.textContent = item.salaryYear
+        ? `${item.averageSalary} (${item.salaryYear})`
+        : item.averageSalary;
+      els.pDifficulty.textContent = item.difficulty;
+      els.pUseCase.textContent = item.primaryUseCase;
+      els.pMarket.textContent = item.jobMarket;
+      const trend = TREND[item.trend] || TREND.flat;
+      els.pTrend.textContent = trend.text;
+      els.pTrend.className = trend.cls;
+      els.pFact.textContent = item.fact;
+      els.pSource.textContent = item.source.label;
+      els.pSource.href = item.source.url;
+      els.layout.classList.add('panel-open');
+      els.panel.setAttribute('aria-hidden', 'false');
+      els.backdrop.hidden = false;
+      setActiveChip();
+    }
+
+    function closePanel() {
+      if (!activeId && !els.layout.classList.contains('panel-open')) return;
+      activeId = null;
+      els.layout.classList.remove('panel-open');
+      els.panel.setAttribute('aria-hidden', 'true');
+      els.backdrop.hidden = true;
+      setActiveChip();
+    }
+
+    // ---------- drag & drop (pointer events: mouse, touch and pen) ----------
+    function zoneAt(x, y) {
+      const node = document.elementFromPoint(x, y);
+      return node ? node.closest('[data-drop]') : null;
+    }
+
+    function setOverZone(zone) {
+      if (zone === overZone) return;
+      if (overZone) overZone.classList.remove('is-over');
+      overZone = zone;
+      if (overZone) overZone.classList.add('is-over');
+    }
+
+    function moveGhost(x, y) {
+      els.ghost.style.left = `${x}px`;
+      els.ghost.style.top = `${y}px`;
+    }
+
+    function startDrag() {
+      press.dragging = true;
+      const clone = press.chip.cloneNode(true);
+      clone.classList.remove('is-active', 'is-source');
+      els.ghost.replaceChildren(clone);
+      els.ghost.hidden = false;
+      press.chip.classList.add('is-source');
+      document.body.classList.add('is-dragging');
+    }
+
+    function endPress() {
+      if (press && press.dragging) press.chip.classList.remove('is-source');
+      setOverZone(null);
+      els.ghost.hidden = true;
+      els.ghost.replaceChildren();
+      document.body.classList.remove('is-dragging');
+      press = null;
+    }
+
+    function onPointerDown(e) {
+      if (press) return;
+      const chip = e.target.closest ? e.target.closest('.chip') : null;
+      if (!chip) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      press = {
+        id: chip.dataset.id,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        chip,
+        placed: chip.classList.contains('is-placed'),
+        dragging: false,
+      };
+    }
+
+    function onPointerMove(e) {
+      if (!press || e.pointerId !== press.pointerId) return;
+      if (!press.dragging) {
+        if (Math.hypot(e.clientX - press.startX, e.clientY - press.startY) < DRAG_THRESHOLD) return;
+        startDrag();
+      }
+      moveGhost(e.clientX, e.clientY);
+      setOverZone(zoneAt(e.clientX, e.clientY));
+    }
+
+    function onPointerUp(e) {
+      if (!press || e.pointerId !== press.pointerId) return;
+      const current = press;
+      if (!current.dragging) {
+        endPress();
+        if (current.placed) openPanel(current.id);
+        return;
+      }
+      const zone = zoneAt(e.clientX, e.clientY);
+      const target = zone ? zone.dataset.drop : null;
+      endPress();
+      if (target) {
+        moveItem(current.id, target);
+        saveBoard();
+      }
+      render();
+    }
+
+    function onPointerCancel(e) {
+      if (!press || e.pointerId !== press.pointerId) return;
+      endPress();
+      render();
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        closePanel();
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('is-placed')) {
+        e.preventDefault();
+        openPanel(e.target.dataset.id);
+      }
+    }
+
+    // ---------- reset ----------
+    function resetBoard() {
+      if (rankedIds().size === 0) {
+        toast('Nothing to reset');
+        return;
+      }
+      if (!window.confirm('Move all ranked languages back to Unranked?')) return;
+      for (const tier of data.tiers) board[tier.id] = [];
+      saveBoard();
+      closePanel();
+      render();
+      toast('Board reset');
+    }
+
+    // ---------- PNG export (canvas, no libraries) ----------
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function truncateText(ctx, text, maxWidth) {
+      if (ctx.measureText(text).width <= maxWidth) return text;
+      let out = text;
+      while (out.length > 1 && ctx.measureText(out + '…').width > maxWidth) out = out.slice(0, -1);
+      return out + '…';
+    }
+
+    function drawChipOnCanvas(ctx, item, x, y, w, h) {
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#e4e5e9';
+      ctx.lineWidth = 1;
+      roundRectPath(ctx, x + 0.5, y + 0.5, w - 1, h - 1, (h - 1) / 2);
+      ctx.fill();
+      ctx.stroke();
+
+      const cx = x + 30;
+      const cy = y + h / 2;
+      ctx.fillStyle = item.color;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 14px ${FONT_STACK}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(item.badge, cx, cy + 1);
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#15161a';
+      ctx.font = `600 17px ${FONT_STACK}`;
+      ctx.fillText(item.name, x + 64, cy + 6);
+    }
+
+    async function makePng() {
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (_) { /* fallback fonts */ }
+      }
+
+      const W = 1200;
+      const PAD = 40;
+      const LABEL_W = 120;
+      const CHIP_H = 56;
+      const CHIP_GAP = 10;
+      const ROW_GAP = 10;
+      const MIN_ROW_H = 96;
+      const ZONE_PAD = 16;
+      const SCALE = 2;
+      const BOARD_W = W - PAD * 2;
+      const ZONE_X = PAD + LABEL_W + ZONE_PAD;
+      const ZONE_MAX_X = PAD + BOARD_W - ZONE_PAD;
+      const HEADER_H = 100;
+      const FOOTER_H = 84;
+
+      const measure = document.createElement('canvas').getContext('2d');
+      const chipWidth = (item) => {
+        measure.font = `600 17px ${FONT_STACK}`;
+        return 8 + 44 + 12 + measure.measureText(item.name).width + 22;
+      };
+
+      const rows = data.tiers.map((tier) => {
+        const lines = [];
+        let line = [];
+        let x = ZONE_X;
+        for (const id of board[tier.id]) {
+          const item = itemById.get(id);
+          const w = chipWidth(item);
+          if (line.length && x + w > ZONE_MAX_X) {
+            lines.push(line);
+            line = [];
+            x = ZONE_X;
+          }
+          line.push({ item, x, w });
+          x += w + CHIP_GAP;
+        }
+        if (line.length) lines.push(line);
+        const contentH = Math.max(1, lines.length) * (CHIP_H + ROW_GAP) - ROW_GAP;
+        return { tier, lines, h: Math.max(MIN_ROW_H, contentH + 40) };
+      });
+
+      const boardTop = PAD + HEADER_H;
+      const rowsH = rows.reduce((sum, r) => sum + r.h, 0);
+      const H = boardTop + rowsH + FOOTER_H + PAD;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W * SCALE;
+      canvas.height = H * SCALE;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(SCALE, SCALE);
+
+      ctx.fillStyle = '#f7f7f8';
+      ctx.fillRect(0, 0, W, H);
+
+      const dateLabel = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+      ctx.fillStyle = '#15161a';
+      ctx.font = `800 40px ${FONT_STACK}`;
+      ctx.fillText(data.meta.title, PAD, PAD + 40);
+      ctx.fillStyle = '#6b6f78';
+      ctx.font = `400 16px ${FONT_STACK}`;
+      ctx.fillText(`My ranking · ${dateLabel}`, PAD, PAD + 72);
+
+      ctx.save();
+      roundRectPath(ctx, PAD, boardTop, BOARD_W, rowsH, 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.clip();
+
+      let y = boardTop;
+      rows.forEach((row, index) => {
+        if (index > 0) {
+          ctx.fillStyle = '#e4e5e9';
+          ctx.fillRect(PAD, y, BOARD_W, 1);
+        }
+        ctx.fillStyle = row.tier.color;
+        ctx.fillRect(PAD, y, LABEL_W, row.h);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `800 40px ${FONT_STACK}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(row.tier.label, PAD + LABEL_W / 2, y + row.h / 2 + 14);
+        ctx.textAlign = 'left';
+
+        if (row.lines.length === 0) {
+          ctx.fillStyle = '#b3b7bf';
+          ctx.font = `400 14px ${FONT_STACK}`;
+          ctx.fillText('No languages in this tier', ZONE_X, y + row.h / 2 + 5);
+        }
+        row.lines.forEach((line, li) => {
+          const chipY = y + 20 + li * (CHIP_H + ROW_GAP);
+          for (const entry of line) drawChipOnCanvas(ctx, entry.item, entry.x, chipY, entry.w, CHIP_H);
+        });
+        y += row.h;
+      });
+      ctx.restore();
+
+      const ranked = rankedIds();
+      const unrankedNames = data.items.filter((i) => !ranked.has(i.id)).map((i) => i.name);
+      const footerY = boardTop + rowsH;
+      ctx.fillStyle = '#6b6f78';
+      ctx.font = `400 14px ${FONT_STACK}`;
+      const unrankedLine = unrankedNames.length
+        ? `Unranked (${unrankedNames.length}): ${unrankedNames.join(', ')}`
+        : 'Unranked: none';
+      ctx.fillText(truncateText(ctx, unrankedLine, BOARD_W), PAD, footerY + 30);
+      if (data.meta.disclaimer) {
+        ctx.font = `400 12px ${FONT_STACK}`;
+        ctx.fillText(truncateText(ctx, data.meta.disclaimer, BOARD_W), PAD, footerY + 58);
+      }
+
+      return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('PNG encoding failed'))), 'image/png');
+      });
+    }
+
+    async function downloadPng() {
+      els.download.disabled = true;
+      try {
+        const blob = await makePng();
+        const stamp = new Date().toISOString().slice(0, 10);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `tier-list-${stamp}.png`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast('PNG downloaded');
+      } catch (_) {
+        toast('Could not create the PNG. Please try again.');
+      } finally {
+        els.download.disabled = false;
+      }
+    }
+
+    // ---------- init ----------
+    async function init() {
+      if (!CONFIG.sheetCsvUrl || CONFIG.sheetCsvUrl.startsWith('PASTE_')) {
+        showLoadError('Set CONFIG.sheetCsvUrl in index.html to the published CSV link of your Google Sheet.');
+        return;
+      }
+
+      if (location.protocol === 'file:') {
+        showLoadError('Browsers block loading the Google Sheet when index.html is opened directly from the file system. Serve the folder over http instead (for example, run "py -m http.server 8000" in the project folder and open http://localhost:8000), or host the page on GitHub Pages.');
+        return;
+      }
+
+      let items;
+      try {
+        // Cache-busting parameter so edits in the sheet show up on reload.
+        const sep = CONFIG.sheetCsvUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${CONFIG.sheetCsvUrl}${sep}t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rows = parseCsv((await res.text()).replace(/^\uFEFF/, ''));
+        if (rows.length < 2) throw new Error('The sheet has no language rows.');
+        items = itemsFromRows(rows);
+        if (items.length === 0) throw new Error('No valid languages found in the sheet.');
+      } catch (err) {
+        showLoadError(`Could not load the languages from the Google Sheet (${err.message}). Check that the sheet is published as CSV and the link in index.html is correct.`);
+        return;
+      }
+
+      data = { meta: CONFIG.meta, tiers: CONFIG.tiers, items };
+      itemById = new Map(items.map((item) => [item.id, item]));
+      board = loadBoard();
+
+      applyMeta();
+      els.loading.hidden = true;
+      els.tiers.hidden = false;
+      render();
+
+      document.addEventListener('pointerdown', onPointerDown);
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerCancel);
+      document.addEventListener('keydown', onKeyDown);
+      els.panelClose.addEventListener('click', closePanel);
+      els.backdrop.addEventListener('click', closePanel);
+      els.reset.addEventListener('click', resetBoard);
+      els.download.addEventListener('click', downloadPng);
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>
