@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tier List · Programming Languages</title>
+  <!-- SheetJS: reads the .xlsx export of the Google Sheet in the browser -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315161a'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='18' font-weight='700' text-anchor='middle' fill='%23fff'%3ET%3C/text%3E%3C/svg%3E" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
@@ -233,7 +235,7 @@
   <header class="site-header">
     <a class="brand" href="#top" aria-label="Tier List home">
       <span class="brand-mark">T</span>
-      <span class="brand-name">TIER LIST - updated on 25/12/2026</span>
+      <span class="brand-name">TIER LIST</span>
     </a>
     <nav class="site-nav" aria-label="Main">
       <a href="#tray">Languages</a>
@@ -305,9 +307,9 @@
 
     /* ===================== CONFIG (edit here) ===================== */
     const CONFIG = {
-      // CSV export link of your Google Sheet (the sheet must be shared as "Anyone with the link can view").
-      // Format: https://docs.google.com/spreadsheets/d/<ID>/export?format=csv
-      sheetCsvUrl: 'https://docs.google.com/spreadsheets/d/1XHgEeIZbeEUf-UlKVVirh93_5LH-YFvF/export?format=csv',
+      // Excel (.xlsx) export link of your Google Sheet (the sheet must be shared as "Anyone with the link can view").
+      // Format: https://docs.google.com/spreadsheets/d/<ID>/export?format=xlsx
+      sheetUrl: 'https://docs.google.com/spreadsheets/d/1XHgEeIZbeEUf-UlKVVirh93_5LH-YFvF/export?format=xlsx',
       meta: {
         title: 'Rank the programming languages',
         eyebrow: 'TOOL · TIER LIST',
@@ -355,37 +357,15 @@
     let overZone = null;
     let toastTimer = null;
 
-    // ---------- CSV ----------
-    function parseCsv(text) {
-      const rows = [];
-      let row = [];
-      let field = '';
-      let inQuotes = false;
-      for (let i = 0; i < text.length; i++) {
-        const c = text[i];
-        if (inQuotes) {
-          if (c === '"') {
-            if (text[i + 1] === '"') { field += '"'; i++; } else { inQuotes = false; }
-          } else {
-            field += c;
-          }
-        } else if (c === '"') {
-          inQuotes = true;
-        } else if (c === ',') {
-          row.push(field);
-          field = '';
-        } else if (c === '\n' || c === '\r') {
-          if (c === '\r' && text[i + 1] === '\n') i++;
-          row.push(field);
-          rows.push(row);
-          row = [];
-          field = '';
-        } else {
-          field += c;
-        }
-      }
-      if (field !== '' || row.length) { row.push(field); rows.push(row); }
-      return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
+    // ---------- Spreadsheet (.xlsx) ----------
+    // Reads the first tab of the workbook into an array of rows (arrays of text cells).
+    function parseWorkbook(arrayBuffer) {
+      const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false, blankrows: false });
+      return rows
+        .map((r) => r.map((cell) => String(cell)))
+        .filter((r) => r.some((cell) => cell.trim() !== ''));
     }
 
     // Turns sheet rows into items. Row order in the sheet = order in Unranked.
@@ -880,8 +860,12 @@
 
     // ---------- init ----------
     async function init() {
-      if (!CONFIG.sheetCsvUrl || CONFIG.sheetCsvUrl.startsWith('PASTE_')) {
-        showLoadError('Set CONFIG.sheetCsvUrl in index.html to the published CSV link of your Google Sheet.');
+      if (!CONFIG.sheetUrl || CONFIG.sheetUrl.startsWith('PASTE_')) {
+        showLoadError('Set CONFIG.sheetUrl in index.html to the Excel export link of your Google Sheet.');
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        showLoadError('The Excel reader (SheetJS) could not be loaded. Check your internet connection and reload the page.');
         return;
       }
 
@@ -893,15 +877,15 @@
       let items;
       try {
         // Cache-busting parameter so edits in the sheet show up on reload.
-        const sep = CONFIG.sheetCsvUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${CONFIG.sheetCsvUrl}${sep}t=${Date.now()}`, { cache: 'no-store' });
+        const sep = CONFIG.sheetUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${CONFIG.sheetUrl}${sep}t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const rows = parseCsv((await res.text()).replace(/^\uFEFF/, ''));
+        const rows = parseWorkbook(await res.arrayBuffer());
         if (rows.length < 2) throw new Error('The sheet has no language rows.');
         items = itemsFromRows(rows);
         if (items.length === 0) throw new Error('No valid languages found in the sheet.');
       } catch (err) {
-        showLoadError(`Could not load the languages from the Google Sheet (${err.message}). Check that the sheet is published as CSV and the link in index.html is correct.`);
+        showLoadError(`Could not load the languages from the Google Sheet (${err.message}). Check that the sheet is shared as "Anyone with the link can view" and the link in index.html is correct.`);
         return;
       }
 
